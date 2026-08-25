@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\AttributeController;
+use App\Http\Controllers\AttributeValueController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\VariantController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -13,4 +18,17 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::apiResource('categories', CategoryController::class);
+    Route::apiResource('products', ProductController::class);
+
+    Route::apiResource('attributes', AttributeController::class);
+    Route::post('/attributes/{attribute}/values', [AttributeValueController::class, 'store']);
+    Route::match(['put', 'patch'], '/attribute-values/{attributeValue}', [AttributeValueController::class, 'update']);
+    Route::delete('/attribute-values/{attributeValue}', [AttributeValueController::class, 'destroy']);
+
+    Route::post('/products/{product}/variants', [VariantController::class, 'store']);
+    Route::post('/products/{product}/variants/generate', [VariantController::class, 'generate']);
+    Route::match(['put', 'patch'], '/variants/{variant}', [VariantController::class, 'update']);
+    Route::delete('/variants/{variant}', [VariantController::class, 'destroy']);
 });
