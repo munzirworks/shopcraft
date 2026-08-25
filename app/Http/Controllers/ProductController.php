@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class ProductController extends Controller
+{
+    public function index()
+    {
+        return Product::with('category', 'variants')->orderBy('name')->get();
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug'],
+            'description' => ['nullable', 'string'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'price' => ['required', 'numeric', 'min:0'],
+            'sku' => ['nullable', 'string', 'max:255', 'unique:product_variants,sku'],
+            'stock' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $product = DB::transaction(function () use ($validated) {
+            $product = Product::create([
+                'category_id' => $validated['category_id'],
+                'name' => $validated['name'],
+                'slug' => $validated['slug'] ?? Str::slug($validated['name']),
+                'description' => $validated['description'] ?? null,
+                'status' => $validated['status'] ?? 'active',
+            ]);
+
+            $product->variants()->create([
+                'sku' => $validated['sku'] ?? null,
+                'price' => $validated['price'],
+                'stock' => $validated['stock'] ?? 0,
+            ]);
+
+            return $product;
+        });
+
+        return response()->json($product->load('category', 'variants'), 201);
+    }
+
+    public function show(Product $product)
+    {
+        return $product->load('category', 'variants.attributeValues.attribute');
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'category_id' => ['sometimes', 'required', 'integer', 'exists:categories,id'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'slug' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($product->id)],
+            'description' => ['sometimes', 'nullable', 'string'],
+            'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $product->update($validated);
+
+        return $product->load('category', 'variants');
+    }
+
+    public function destroy(Product $product)
+    {
+        $product->delete();
+
+        return response()->json(null, 204);
+    }
+}
