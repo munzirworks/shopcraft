@@ -10,9 +10,15 @@ use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return Product::with('category', 'variants')->orderBy('name')->get();
+        $query = Product::with('category', 'variants');
+
+        if (! $request->user('sanctum')) {
+            $query->where('status', 'active');
+        }
+
+        return $query->orderBy('name')->get();
     }
 
     public function store(Request $request)
@@ -49,8 +55,12 @@ class ProductController extends Controller
         return response()->json($product->load('category', 'variants'), 201);
     }
 
-    public function show(Product $product)
+    public function show(Request $request, Product $product)
     {
+        if ($product->status !== 'active' && ! $request->user('sanctum')) {
+            abort(404);
+        }
+
         return $product->load('category', 'variants.attributeValues.attribute');
     }
 
