@@ -12,7 +12,7 @@ class ProductController extends Controller
 {
     public function index()
     {
-        return Product::with('category')->orderBy('name')->get();
+        return Product::with('category', 'variants')->orderBy('name')->get();
     }
 
     public function store(Request $request)

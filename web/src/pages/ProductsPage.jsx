@@ -73,7 +73,9 @@ export default function ProductsPage() {
                   <span className={`badge badge-${product.status}`}>{product.status}</span>
                 </td>
                 <td className="actions">
-                  <Link to={`/products/${product.id}`}>Edit</Link>
+                  <Link to={`/products/${product.id}`} className="btn-edit">
+                    Edit
+                  </Link>
                   <button type="button" className="danger" onClick={() => handleDelete(product)}>
                     Delete
                   </button>
