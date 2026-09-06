@@ -54,6 +54,7 @@ export default function ProductsPage() {
         <table className="data-table">
           <thead>
             <tr>
+              <th></th>
               <th>Name</th>
               <th>Category</th>
               <th>Price</th>
@@ -63,8 +64,13 @@ export default function ProductsPage() {
             </tr>
           </thead>
           <tbody>
-            {products.map((product) => (
+            {products.map((product) => {
+              const thumb = product.images?.[0]?.url ?? product.variants?.find((v) => v.image_url)?.image_url
+              return (
               <tr key={product.id}>
+                <td>
+                  <div className="thumb-cell">{thumb && <img src={thumb} alt={product.name} />}</div>
+                </td>
                 <td>{product.name}</td>
                 <td>{product.category?.name ?? '-'}</td>
                 <td>{priceRange(product.variants)}</td>
@@ -81,10 +87,11 @@ export default function ProductsPage() {
                   </button>
                 </td>
               </tr>
-            ))}
+              )
+            })}
             {products.length === 0 && (
               <tr>
-                <td colSpan={6}>No products yet.</td>
+                <td colSpan={7}>No products yet.</td>
               </tr>
             )}
           </tbody>

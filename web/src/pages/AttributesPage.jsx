@@ -66,6 +66,32 @@ export default function AttributesPage() {
     }
   }
 
+  async function handleUploadImage(e, value) {
+    const file = e.target.files[0]
+    if (!file) return
+    setError(null)
+    const formData = new FormData()
+    formData.append('image', file)
+    try {
+      await client.post(`/attribute-values/${value.id}/image`, formData)
+      await loadAttributes()
+    } catch (err) {
+      setError(formatApiError(err, 'Failed to upload image.'))
+    } finally {
+      e.target.value = ''
+    }
+  }
+
+  async function handleDeleteImage(value) {
+    setError(null)
+    try {
+      await client.delete(`/attribute-values/${value.id}/image`)
+      await loadAttributes()
+    } catch (err) {
+      setError(formatApiError(err, 'Failed to remove image.'))
+    }
+  }
+
   return (
     <div>
       <h1>Attributes</h1>
@@ -97,14 +123,37 @@ export default function AttributesPage() {
               </div>
 
               <div className="value-chips">
-                {attribute.values.map((value) => (
-                  <span key={value.id} className="value-chip">
-                    {value.value}
-                    <button type="button" onClick={() => handleDeleteValue(value)}>
-                      &times;
-                    </button>
-                  </span>
-                ))}
+                {attribute.values.map((value) => {
+                  const image = value.images?.[0]
+                  return (
+                    <div key={value.id} className="value-card">
+                      <label className="value-thumb">
+                        {image ? (
+                          <img src={image.url} alt={value.value} />
+                        ) : (
+                          <span className="value-thumb-placeholder">+</span>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => handleUploadImage(e, value)}
+                        />
+                      </label>
+                      <span className="value-card-name">{value.value}</span>
+                      <div className="value-card-actions">
+                        {image && (
+                          <button type="button" onClick={() => handleDeleteImage(value)}>
+                            Remove image
+                          </button>
+                        )}
+                        <button type="button" onClick={() => handleDeleteValue(value)}>
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
                 {attribute.values.length === 0 && <span className="muted">No values yet.</span>}
               </div>
 

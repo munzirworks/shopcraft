@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -115,7 +116,40 @@ class VariantController extends Controller
 
     public function destroy(ProductVariant $variant)
     {
+        foreach ($variant->images as $image) {
+            Storage::disk('public')->delete($image->path);
+            $image->delete();
+        }
+
         $variant->delete();
+
+        return response()->json(null, 204);
+    }
+
+    public function uploadImage(Request $request, ProductVariant $variant)
+    {
+        $request->validate([
+            'image' => ['required', 'image', 'max:2048'],
+        ]);
+
+        foreach ($variant->images as $existing) {
+            Storage::disk('public')->delete($existing->path);
+            $existing->delete();
+        }
+
+        $path = $request->file('image')->store('variants', 'public');
+
+        $image = $variant->images()->create(['path' => $path]);
+
+        return response()->json($image, 201);
+    }
+
+    public function deleteImage(ProductVariant $variant)
+    {
+        foreach ($variant->images as $image) {
+            Storage::disk('public')->delete($image->path);
+            $image->delete();
+        }
 
         return response()->json(null, 204);
     }

@@ -153,6 +153,58 @@ export default function ProductFormPage() {
     }
   }
 
+  async function handleUploadProductImage(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    setError(null)
+    const formData = new FormData()
+    formData.append('image', file)
+    try {
+      await client.post(`/products/${id}/image`, formData)
+      await loadProduct()
+    } catch (err) {
+      setError(formatApiError(err, 'Failed to upload image.'))
+    } finally {
+      e.target.value = ''
+    }
+  }
+
+  async function handleDeleteProductImage() {
+    setError(null)
+    try {
+      await client.delete(`/products/${id}/image`)
+      await loadProduct()
+    } catch (err) {
+      setError(formatApiError(err, 'Failed to remove image.'))
+    }
+  }
+
+  async function handleUploadVariantImage(e, variantId) {
+    const file = e.target.files[0]
+    if (!file) return
+    setError(null)
+    const formData = new FormData()
+    formData.append('image', file)
+    try {
+      await client.post(`/variants/${variantId}/image`, formData)
+      await loadProduct()
+    } catch (err) {
+      setError(formatApiError(err, 'Failed to upload image.'))
+    } finally {
+      e.target.value = ''
+    }
+  }
+
+  async function handleDeleteVariantImage(variantId) {
+    setError(null)
+    try {
+      await client.delete(`/variants/${variantId}/image`)
+      await loadProduct()
+    } catch (err) {
+      setError(formatApiError(err, 'Failed to remove image.'))
+    }
+  }
+
   if (loading) return <p>Loading...</p>
 
   return (
@@ -160,6 +212,29 @@ export default function ProductFormPage() {
       <h1>{isEditing ? `Edit Product: ${product?.name ?? ''}` : 'New Product'}</h1>
 
       {error && <div className="alert alert-error">{error}</div>}
+
+      {isEditing && (
+        <div className="product-image-section">
+          <label className="value-thumb product-thumb">
+            {product.images?.[0] ? (
+              <img src={product.images[0].url} alt={product.name} />
+            ) : (
+              <span className="value-thumb-placeholder">+</span>
+            )}
+            <input type="file" accept="image/*" hidden onChange={handleUploadProductImage} />
+          </label>
+          <div>
+            <p className="muted">
+              Default product image. Used as a fallback for any variant without its own image.
+            </p>
+            {product.images?.[0] && (
+              <button type="button" className="danger" onClick={handleDeleteProductImage}>
+                Remove Image
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <form className="card-form" onSubmit={handleSubmit}>
         <label>
@@ -229,6 +304,7 @@ export default function ProductFormPage() {
           <table className="data-table">
             <thead>
               <tr>
+                <th>Image</th>
                 <th>SKU</th>
                 <th>Attributes</th>
                 <th>Price</th>
@@ -239,6 +315,30 @@ export default function ProductFormPage() {
             <tbody>
               {product.variants.map((variant) => (
                 <tr key={variant.id}>
+                  <td>
+                    <label className="value-thumb variant-thumb">
+                      {variant.image_url ? (
+                        <img src={variant.image_url} alt={variant.sku ?? variant.id} />
+                      ) : (
+                        <span className="value-thumb-placeholder">+</span>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => handleUploadVariantImage(e, variant.id)}
+                      />
+                    </label>
+                    {variant.images?.length > 0 && (
+                      <button
+                        type="button"
+                        className="remove-thumb-link"
+                        onClick={() => handleDeleteVariantImage(variant.id)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </td>
                   <td>{variant.sku ?? '-'}</td>
                   <td>
                     {variant.attribute_values.length > 0
@@ -286,7 +386,7 @@ export default function ProductFormPage() {
               ))}
               {product.variants.length === 0 && (
                 <tr>
-                  <td colSpan={5}>No variants yet.</td>
+                  <td colSpan={6}>No variants yet.</td>
                 </tr>
               )}
             </tbody>

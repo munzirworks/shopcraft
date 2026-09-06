@@ -7,10 +7,15 @@ import ProductsPage from './pages/ProductsPage'
 import ProductFormPage from './pages/ProductFormPage'
 import CategoriesPage from './pages/CategoriesPage'
 import AttributesPage from './pages/AttributesPage'
+import ShopPage from './pages/ShopPage'
+import ShopProductPage from './pages/ShopProductPage'
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/shop" element={<ShopPage />} />
+      <Route path="/shop/:id" element={<ShopProductPage />} />
+
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
@@ -23,8 +28,8 @@ export default function App() {
         <Route path="/attributes" element={<AttributesPage />} />
       </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/" element={<Navigate to="/shop" replace />} />
+      <Route path="*" element={<Navigate to="/shop" replace />} />
     </Routes>
   )
 }
