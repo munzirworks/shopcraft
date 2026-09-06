@@ -25,14 +25,20 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('categories', CategoryController::class)->except(['index', 'show']);
     Route::apiResource('products', ProductController::class)->except(['index', 'show']);
+    Route::post('/products/{product}/image', [ProductController::class, 'uploadImage']);
+    Route::delete('/products/{product}/image', [ProductController::class, 'deleteImage']);
 
     Route::apiResource('attributes', AttributeController::class);
     Route::post('/attributes/{attribute}/values', [AttributeValueController::class, 'store']);
     Route::match(['put', 'patch'], '/attribute-values/{attributeValue}', [AttributeValueController::class, 'update']);
     Route::delete('/attribute-values/{attributeValue}', [AttributeValueController::class, 'destroy']);
+    Route::post('/attribute-values/{attributeValue}/image', [AttributeValueController::class, 'uploadImage']);
+    Route::delete('/attribute-values/{attributeValue}/image', [AttributeValueController::class, 'deleteImage']);
 
     Route::post('/products/{product}/variants', [VariantController::class, 'store']);
     Route::post('/products/{product}/variants/generate', [VariantController::class, 'generate']);
     Route::match(['put', 'patch'], '/variants/{variant}', [VariantController::class, 'update']);
     Route::delete('/variants/{variant}', [VariantController::class, 'destroy']);
+    Route::post('/variants/{variant}/image', [VariantController::class, 'uploadImage']);
+    Route::delete('/variants/{variant}/image', [VariantController::class, 'deleteImage']);
 });

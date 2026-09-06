@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +13,7 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with('category', 'variants');
+        $query = Product::with('category', 'variants.images', 'images');
 
         if (! $request->user('sanctum')) {
             $query->where('status', 'active');
@@ -52,7 +53,7 @@ class ProductController extends Controller
             return $product;
         });
 
-        return response()->json($product->load('category', 'variants'), 201);
+        return response()->json($product->load('category', 'variants.images', 'images'), 201);
     }
 
     public function show(Request $request, Product $product)
@@ -61,7 +62,7 @@ class ProductController extends Controller
             abort(404);
         }
 
-        return $product->load('category', 'variants.attributeValues.attribute');
+        return $product->load('category', 'images', 'variants.attributeValues.attribute', 'variants.images');
     }
 
     public function update(Request $request, Product $product)
@@ -76,12 +77,52 @@ class ProductController extends Controller
 
         $product->update($validated);
 
-        return $product->load('category', 'variants');
+        return $product->load('category', 'variants.images', 'images');
     }
 
     public function destroy(Product $product)
     {
+        foreach ($product->images as $image) {
+            Storage::disk('public')->delete($image->path);
+            $image->delete();
+        }
+
+        foreach ($product->variants as $variant) {
+            foreach ($variant->images as $image) {
+                Storage::disk('public')->delete($image->path);
+                $image->delete();
+            }
+        }
+
         $product->delete();
+
+        return response()->json(null, 204);
+    }
+
+    public function uploadImage(Request $request, Product $product)
+    {
+        $request->validate([
+            'image' => ['required', 'image', 'max:2048'],
+        ]);
+
+        foreach ($product->images as $existing) {
+            Storage::disk('public')->delete($existing->path);
+            $existing->delete();
+        }
+
+        $path = $request->file('image')->store('products', 'public');
+
+        $image = $product->images()->create(['path' => $path]);
+
+        return response()->json($image, 201);
+    }
+
+    public function deleteImage(Product $product)
+    {
+        foreach ($product->images as $image) {
+            Storage::disk('public')->delete($image->path);
+            $image->delete();
+        }
 
         return response()->json(null, 204);
     }

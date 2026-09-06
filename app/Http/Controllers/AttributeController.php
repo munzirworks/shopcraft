@@ -10,7 +10,7 @@ class AttributeController extends Controller
 {
     public function index()
     {
-        return ProductAttribute::with('values')->orderBy('name')->get();
+        return ProductAttribute::with('values.images')->orderBy('name')->get();
     }
 
     public function store(Request $request)
@@ -21,12 +21,12 @@ class AttributeController extends Controller
 
         $attribute = ProductAttribute::create($validated);
 
-        return response()->json($attribute->load('values'), 201);
+        return response()->json($attribute->load('values.images'), 201);
     }
 
     public function show(ProductAttribute $attribute)
     {
-        return $attribute->load('values');
+        return $attribute->load('values.images');
     }
 
     public function update(Request $request, ProductAttribute $attribute)
@@ -37,7 +37,7 @@ class AttributeController extends Controller
 
         $attribute->update($validated);
 
-        return $attribute->load('values');
+        return $attribute->load('values.images');
     }
 
     public function destroy(ProductAttribute $attribute)
